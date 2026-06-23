@@ -1,0 +1,52 @@
+### 1. Register a new user (Optional: test data is already pre-seeded on startup)
+POST http://localhost:8080/api/inventory/auth/register
+Content-Type: application/json
+
+{
+  "username": "newuser",
+  "password": "password123",
+  "email": "newuser@example.com"
+}
+
+### 2. Login to get Access Token and Refresh Token
+# @name login
+POST http://localhost:8080/api/inventory/auth/login
+Content-Type: application/json
+
+{
+  "username": "testuser",
+  "password": "password123"
+}
+
+### Save the Access Token and Refresh Token from the response
+@accessToken = {{login.response.body.accessToken}}
+@refreshToken = {{login.response.body.refreshToken}}
+
+### 3. Access the statistics API (using access token)
+# Expected result: total_spent = 1250.0, purchased_items = ["Laptop", "Mouse", "Keyboard"]
+GET http://localhost:8080/api/inventory/orders/my-summary
+Authorization: Bearer {{accessToken}}
+
+### 4. Refresh token to obtain a new access token
+# @name refresh
+POST http://localhost:8080/api/inventory/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Save new access token
+@newAccessToken = {{refresh.response.body.accessToken}}
+
+### 5. Access the statistics API again with the new access token
+GET http://localhost:8080/api/inventory/orders/my-summary
+Authorization: Bearer {{newAccessToken}}
+
+### 6. Logout
+POST http://localhost:8080/api/inventory/auth/logout
+Authorization: Bearer {{newAccessToken}}
+
+### 7. Try to access the statistics API using the revoked session (Expect: 401 Unauthorized)
+GET http://localhost:8080/api/inventory/orders/my-summary
+Authorization: Bearer {{newAccessToken}}
